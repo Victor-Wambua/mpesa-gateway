@@ -6,10 +6,11 @@ A small M-Pesa STK Push gateway on Cloudflare Workers (TypeScript, Hono, D1, a C
 payment request, sends an STK Push, receives Daraja's callback, double-checks it with an STK Query, keeps a
 strict state machine and an append-only double-entry journal, and shows all of it in a live inspector page.
 
-It is the money core behind two portfolio demos, `duka-storefront` (shop) and `duka-admin` (back office).
-Its default mode is a deterministic **mock Daraja** that runs inside the Worker. A **sandbox** mode for
-Safaricom's test environment is written and unit-tested against a fake, but has **not yet been run against
-the real Daraja sandbox**.
+It is the money core behind three portfolio demos: `duka-storefront` (shop), `duka-admin` (back office) and
+`kiosk-pay` (kiosk sales app). Its default mode is a deterministic **mock Daraja** that runs inside the Worker.
+A **sandbox** mode for Safaricom's test environment is unit-tested against a fake and has been run against the
+real Daraja sandbox: real prompts, cancelled and no-response results, and two KES 1 payments completed with a
+PIN. That is a small sample; see "What is verified, and what is not" below.
 
 ![Inspector after a success](docs/screenshots/inspector-success.png)
 
