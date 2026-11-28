@@ -15,7 +15,8 @@
     "test:e2e": "playwright test",
     "build": "wrangler deploy --dry-run --outdir dist",
     "check": "npm run lint && npm run typecheck && npm test",
-    "predev": "node scripts/ensure-dev-vars.mjs"
+    "predev": "node scripts/ensure-dev-vars.mjs",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "engines": {
     "node": ">=22"
