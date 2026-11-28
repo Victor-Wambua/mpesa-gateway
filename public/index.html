@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>M-Pesa Gateway Inspector</title>
+    <meta
+      name="description"
+      content="Watch a sandbox M-Pesa STK Push move through an idempotent payment gateway: requests, callbacks, queries, state and ledger. No real money moves."
+    />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <p class="banner" role="note"><strong>Sandbox. No real money moves.</strong></p>
+    <header class="wrap header">
+      <h1>M-Pesa gateway inspector</h1>
+      <p class="lede">
+        Start a test STK Push and watch every step the gateway takes: the request it sends, the callback it
+        receives, the query it uses to double-check, the state it lands in and what it writes to the ledger.
+      </p>
+      <dl class="chips" id="config" aria-label="Gateway configuration">
+        <div>
+          <dt>Mode</dt>
+          <dd id="cfg-mode">loading</dd>
+        </div>
+        <div>
+          <dt>Amount</dt>
+          <dd id="cfg-amount">-</dd>
+        </div>
+        <div>
+          <dt>Timeout</dt>
+          <dd id="cfg-timeout">-</dd>
+        </div>
+        <div>
+          <dt>Rate limit</dt>
+          <dd id="cfg-rate">-</dd>
+        </div>
+      </dl>
+    </header>
+
+    <main id="main" class="wrap grid">
+      <section class="card" aria-labelledby="start-h">
+        <h2 id="start-h">Start a test payment</h2>
+        <p class="muted" id="mode-note">
+          In mock mode nothing leaves this server: a simulated Daraja answers, and the scenario you pick
+          decides what it says. In sandbox mode the gateway talks to Safaricom's test environment, which also
+          moves no money.
+        </p>
+        <form id="pay-form" novalidate>
+          <div class="field">
+            <label for="amount">Amount (KES, whole shillings)</label>
+            <input
+              id="amount"
+              name="amount"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              step="1"
+              value="150"
+              required
+            />
+          </div>
+          <div class="field">
+            <label for="phone">Phone (synthetic test number)</label>
+            <input
+              id="phone"
+              name="phone"
+              type="tel"
+              inputmode="tel"
+              autocomplete="off"
+              value="0712000111"
+              aria-describedby="phone-hint"
+              required
+            />
+            <p class="hint" id="phone-hint">
+              07XXXXXXXX, 01XXXXXXXX or 2547XXXXXXXX. Shown masked everywhere.
+            </p>
+          </div>
+          <div class="field" id="scenario-field">
+            <label for="scenario">Scenario (mock mode)</label>
+            <select id="scenario" name="scenario" aria-describedby="scenario-hint"></select>
+            <p class="hint" id="scenario-hint"></p>
+          </div>
+          <button type="submit" id="pay-btn">Send STK Push</button>
+          <p class="error" id="form-error" role="alert" hidden></p>
+        </form>
+      </section>
+
+      <section class="card span2" aria-labelledby="live-h">
+        <div class="row">
+          <h2 id="live-h">Live timeline</h2>
+          <button type="button" class="secondary" id="refresh-btn" disabled>
+            Ask Daraja now (STK Query)
+          </button>
+        </div>
+        <p class="muted" id="live-empty">No payment yet. Start one, or pick a recent payment below.</p>
+        <div id="live" hidden>
+          <p class="status-line" aria-live="polite" id="status-line"></p>
+          <ol class="machine" id="machine" aria-label="State machine position"></ol>
+          <dl class="summary" id="summary"></dl>
+          <ol class="timeline" id="timeline" aria-label="Events, oldest first"></ol>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="recent-h">
+        <div class="row">
+          <h2 id="recent-h">Recent payments</h2>
+          <button type="button" class="secondary" id="recent-btn">Reload</button>
+        </div>
+        <ul class="recent" id="recent"></ul>
+      </section>
+
+      <section class="card span2" aria-labelledby="rec-h">
+        <div class="row">
+          <h2 id="rec-h">Reconciliation <span class="muted" id="rec-date"></span></h2>
+          <button type="button" class="secondary" id="rec-btn">Reload</button>
+        </div>
+        <p id="rec-ledger" class="ledger"></p>
+        <div class="table-wrap">
+          <table>
+            <caption class="sr-only">
+              Payments created today (Africa/Nairobi) by status
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Status</th>
+                <th scope="col" class="num">Count</th>
+                <th scope="col" class="num">KES</th>
+              </tr>
+            </thead>
+            <tbody id="rec-body"></tbody>
+          </table>
+        </div>
+        <h3>Exceptions</h3>
+        <ul class="exceptions" id="rec-exceptions"></ul>
+      </section>
+
+      <section class="card span3 prose" aria-labelledby="how-h">
+        <h2 id="how-h">How it works</h2>
+        <ol>
+          <li>
+            Your browser calls <code>POST /v1/payments</code> with an <code>Idempotency-Key</code>. Retrying
+            with the same key and body returns the same payment; a different body is refused.
+          </li>
+          <li>
+            The gateway stores a keyed hash and a masked copy of the phone number, then sends the STK Push.
+            The full number exists only in that outbound request.
+          </li>
+          <li>
+            Daraja (here: the mock) answers with a <code>CheckoutRequestID</code>, then later calls the
+            gateway's secret callback URL with the result.
+          </li>
+          <li>
+            A failure callback is final. A success callback is only trusted after the amount and phone match
+            and an STK Query agrees. If they disagree, the payment goes to <em>needs review</em>.
+          </li>
+          <li>
+            A cron job every minute queries payments stuck in pending, times them out after the deadline and
+            retries webhooks. A success that arrives after a timeout is never dropped and never silently
+            accepted: it is flagged <code>late_success</code>.
+          </li>
+          <li>
+            Only a verified success writes to the double-entry journal (debit M-Pesa clearing, credit merchant
+            payable). The reconciliation panel checks that the journal balances.
+          </li>
+        </ol>
+      </section>
+
+      <section class="card span3 prose" aria-labelledby="not-h">
+        <h2 id="not-h">What this does not do</h2>
+        <ul>
+          <li>It does not move real money. There is no production mode.</li>
+          <li>
+            It has not been run against Safaricom's real sandbox by this project yet, and its Daraja field
+            names and codes are not verified against Safaricom's official documentation.
+          </li>
+          <li>
+            The demo key in this page is a publishable key: anyone can read it. It can only create small, rate
+            limited sandbox payments for the demo merchant and read them back with phone numbers masked.
+          </li>
+          <li>No refunds, reversals, B2C payouts or settlement files. Flagged payments wait for a person.</li>
+        </ul>
+      </section>
+    </main>
+    <footer class="wrap footer muted">
+      <p>
+        Source:
+        <a href="https://github.com/Victor-Wambua/mpesa-gateway">github.com/Victor-Wambua/mpesa-gateway</a>.
+        All sample data is synthetic.
+      </p>
+    </footer>
+  </body>
+</html>
