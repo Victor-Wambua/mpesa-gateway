@@ -234,12 +234,25 @@ KES 10, through the separate `--env sandbox` Worker):**
   sandbox is still covered only by the mock and the tests. Two payments are a small sample, not a characterisation
   of the sandbox.
 
+**Checked against Safaricom's official "M-Pesa Express Simulate" page (read in the Daraja portal on 2026-11-28):**
+
+- The STK Push request fields, the password construction `base64(Shortcode + Passkey + Timestamp)`, the
+  `YYYYMMDDHHmmss` timestamp, the `2547XXXXXXXX` phone format, the `AccountReference` limit of 12 characters and
+  the `TransactionDesc` limit of 13 (the gateway truncates both), the response fields, and the unsuccessful and
+  successful callback shapes (`Body.stkCallback`, `CallbackMetadata.Item` with `Amount`, `MpesaReceiptNumber`,
+  `TransactionDate`, `PhoneNumber`) all match what the gateway sends and parses.
+- The page documents `500.001.1001` under three different meanings (merchant does not exist, wrong credentials,
+  and "Unable to lock subscriber, a transaction is already in process", with advice to wait at least a minute
+  between requests to the same subscriber). The gateway also saw `500.001.1001` "The transaction does not Exist"
+  from the STK Query, which that page does not list. So that code cannot be read as one thing.
+- The page does not say how to obtain a success in the sandbox. It points to the in-portal Daraja Simulator
+  (with predefined test data) and a Postman collection. Neither was used here.
+
 **Still not verified:**
 
-- Safaricom's official documentation. It could not be read while building this, so the contract above is what the
-  sandbox was seen to do, not what is promised.
-- The result-code meanings other than 1032, STK Query behaviour for a successful payment, and the sandbox's
-  retry behaviour and timing under load.
+- A success callback from the real sandbox, and STK Query behaviour for a completed payment.
+- The STK Query documentation page, and result-code meanings other than 0 and 1032.
+- The sandbox's retry behaviour and timing under load.
 - The mock's result descriptions and timings are illustrative, not Safaricom's.
 - Cloudflare free-plan limits are as described when this was written.
 
