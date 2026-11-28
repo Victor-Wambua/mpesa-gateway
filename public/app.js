@@ -90,7 +90,7 @@ function applySandboxWarnings() {
       'Safaricom sandbox. A prompt can reach a real phone: use only your own number. This gateway has no production mode.';
   }
   $('mode-note').textContent =
-    "This instance talks to Safaricom's sandbox. A prompt can reach a real phone, so enter only a number you own. One sandbox payment has been completed with a PIN (KES 1, the owner's own number); what a sandbox success does to a real wallet has not been checked.";
+    "This instance talks to Safaricom's sandbox. A prompt can reach a real phone, so enter only a number you own. Two sandbox payments have been completed with a PIN (KES 1 each, the owner's own numbers); what a sandbox success does to a real wallet has not been checked.";
   const phone = $('phone');
   phone.value = '';
   phone.placeholder = '07XXXXXXXX (your own number)';
