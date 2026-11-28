@@ -1,3 +1,4 @@
+/* global document, window */
 // Captures inspector screenshots for docs/screenshots against a running `npm run dev`.
 // Usage: PW_CHROMIUM=/path/to/chrome node scripts/screenshots.mjs
 import { chromium } from '@playwright/test';
@@ -20,9 +21,11 @@ async function capture(scenario, file, waitFor, timeout) {
   // Open the callback JSON so the redaction is visible.
   const cb = page.locator('#timeline li').filter({ hasText: 'callback_received' }).locator('details').first();
   if (await cb.count()) await cb.locator('summary').click();
-  // Header, form and live timeline only, to keep each PNG under 400 KB.
-  const box = await page.locator('#live-h').locator('xpath=ancestor::section[1]').boundingBox();
-  const height = Math.ceil((box?.y ?? 0) + (box?.height ?? 1600) + 16);
+  // Header, form and live timeline only, to keep each PNG small.
+  const height = await page.evaluate(() => {
+    const card = document.getElementById('live-h').closest('section');
+    return Math.ceil(card.getBoundingClientRect().bottom + window.scrollY + 16);
+  });
   await page.screenshot({
     path: `docs/screenshots/${file}`,
     fullPage: true,

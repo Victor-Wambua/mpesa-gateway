@@ -45,10 +45,13 @@ charge on retry, so it is `needs_review` (`push_outcome_unknown`). An explicit 4
 
 ## 7. Optimistic locking plus guarded writes in one transaction
 
-Every transition is one D1 batch: `UPDATE payments ... WHERE id = ? AND version = ?`, followed by events,
-journal lines and webhook rows that are each inserted only `WHERE EXISTS (payment at the new version)`. If
-the update lost a race, nothing else lands. The journal's `UNIQUE (payment_id, posting_kind, direction)`
-is a second guarantee against double posting.
+Every transition is one D1 batch: `UPDATE payments ... SET version = version + 1, transition_id = <fresh
+random token> WHERE id = ? AND version = ?`, followed by events, journal lines and webhook rows that are each
+inserted only `WHERE EXISTS (payment at the new version with that token)`. If the update lost a race,
+nothing else lands. The token matters: an earlier version of this code guarded on the version number alone,
+which a losing writer computes too, so parallel polls could attach a second "timed out" event to the
+winner's update. `test/concurrency.test.ts` pins this. The journal's
+`UNIQUE (payment_id, posting_kind, direction)` is a second guarantee against double posting.
 
 ## 8. Idempotency in the same transaction as the payment
 
@@ -108,7 +111,7 @@ before expiry. Nothing financial is ever pruned; only rate-limit windows older t
 ## 16. Mock-mode reads catch up
 
 `wrangler dev` does not fire crons, and a visitor should not wait for the next minute boundary. In mock
-mode, reading a payment (or its events) delivers due mock callbacks and runs any due query or timeout for
+mode, reading a payment delivers due mock callbacks and runs any due query or timeout for
 that payment. It is the same `advance()` the cron uses. Sandbox mode never calls Daraja from a read.
 
 ## 17. Honest verification boundaries
