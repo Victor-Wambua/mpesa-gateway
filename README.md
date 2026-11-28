@@ -1,6 +1,6 @@
 # mpesa-gateway
 
-**Sandbox. No real money moves.**
+**Sandbox only. The gateway has no production mode and can only call Safaricom's sandbox. Mock mode sends nothing anywhere. In sandbox mode a prompt has been seen to reach a real phone (see "Observed" below), so use only a number you own.**
 
 A small M-Pesa STK Push gateway on Cloudflare Workers (TypeScript, Hono, D1, a Cron Trigger). It takes a
 payment request, sends an STK Push, receives Daraja's callback, double-checks it with an STK Query, keeps a
@@ -230,8 +230,14 @@ KES 10, through the separate `--env sandbox` Worker):**
 - The other received no callback at all. The STK Query then answered HTTP 429 (a spike-arrest fault) and, on later
   tries, `500.001.1001` "The transaction does not Exist", which the gateway treated as "still being processed";
   it timed the payment out at the deadline and flagged `no_result_before_deadline`.
-- Not observed: a success callback. Both runs ended without a success, so the success path against the real
-  sandbox is still covered only by the mock and the tests. Two payments are a small sample, not a characterisation
+- A later test by the owner showed the sandbox sends a real STK prompt to a real Safaricom phone. Two payments
+  to the owner's own number ended with real results: `1032` "Request Cancelled by user" (callback after about
+  8 seconds) and `1037` "No response from user" (callback after about 26 seconds, mapped to `timed_out`). An
+  earlier version of these docs implied the sandbox would not prompt a phone; that was an assumption, and it
+  was wrong.
+- Not observed: a success callback. No run has been completed with a PIN, so the success path against the real
+  sandbox is still covered only by the mock and the tests, and what a sandbox success does (including whether
+  it can debit a real wallet) has not been tested. Two payments are a small sample, not a characterisation
   of the sandbox.
 
 **Checked against Safaricom's official "M-Pesa Express Simulate" page (read in the Daraja portal on 2026-11-28):**

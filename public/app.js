@@ -78,6 +78,27 @@ function fmtTime(iso) {
 
 // ---- config -----------------------------------------------------------------
 
+/**
+ * In sandbox mode the gateway talks to Safaricom's real sandbox, and its prompts have been seen to reach a real
+ * phone. So: no pre-filled phone number (a valid-looking number could belong to a stranger), a small default
+ * amount, and wording that says so. In mock mode nothing leaves this server and the defaults stay.
+ */
+function applySandboxWarnings() {
+  const banner = document.querySelector('.banner strong');
+  if (banner) {
+    banner.textContent =
+      'Safaricom sandbox. A prompt can reach a real phone: use only your own number. This gateway has no production mode.';
+  }
+  $('mode-note').textContent =
+    "This instance talks to Safaricom's sandbox. A prompt can reach a real phone, so enter only a number you own. This project has never completed a sandbox payment with a PIN, so it has not verified what a sandbox success does.";
+  const phone = $('phone');
+  phone.value = '';
+  phone.placeholder = '07XXXXXXXX (your own number)';
+  const label = document.querySelector('label[for="phone"]');
+  if (label) label.textContent = 'Your own Safaricom number';
+  $('amount').value = '1';
+}
+
 async function loadConfig() {
   const cfg = await api('/v1/config');
   state.config = cfg;
@@ -96,6 +117,7 @@ async function loadConfig() {
     $('scenario-hint').textContent = SCENARIO_HELP[select.value] || '';
   } else {
     $('scenario-field').hidden = true;
+    applySandboxWarnings();
   }
   if (!state.key) {
     showFormError('This deployment has no demo key configured.');
