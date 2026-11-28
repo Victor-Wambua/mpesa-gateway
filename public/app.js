@@ -261,7 +261,10 @@ function render(p, events) {
     list.append(li);
   }
   state.seenEvents = events.length;
-  if (TERMINAL.has(p.status)) loadReconciliation();
+  if (TERMINAL.has(p.status)) {
+    loadReconciliation();
+    loadRecent();
+  }
 }
 
 async function refreshNow() {
