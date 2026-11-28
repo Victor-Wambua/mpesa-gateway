@@ -219,14 +219,27 @@ Design choices and their reasons are in [docs/DECISIONS.md](docs/DECISIONS.md).
 - the inspector loads, runs a payment to success, makes no third-party requests and has no horizontal scroll
   at 320 px.
 
-**Not verified:**
+**Observed against the real Safaricom sandbox (2026-11-28, two payments to the published test number, KES 1 and
+KES 10, through the separate `--env sandbox` Worker):**
 
-- Anything against the real Daraja sandbox. It has not been run there yet.
-- Daraja endpoint paths, field names, the STK password construction
-  (`base64(shortcode + passkey + timestamp)`, timestamp `YYYYMMDDHHmmss` in Africa/Nairobi time), the
-  callback and query body shapes, the "still processing" error code (`500.001.1001`) and the result-code
-  meanings: these follow the commonly documented contract. **Not verified against Safaricom**: the official
-  documentation pages could not be read while building this.
+- OAuth with the consumer key and secret returned a token; the STK Push body (password
+  `base64(shortcode + passkey + timestamp)`, Nairobi timestamp) was accepted with `ResponseCode "0"` and a real
+  `CheckoutRequestID`.
+- One payment received a real callback after about 16 seconds (`Body.stkCallback`, `ResultCode 1032`,
+  "Request Cancelled by user."), which the gateway recorded as `cancelled`.
+- The other received no callback at all. The STK Query then answered HTTP 429 (a spike-arrest fault) and, on later
+  tries, `500.001.1001` "The transaction does not Exist", which the gateway treated as "still being processed";
+  it timed the payment out at the deadline and flagged `no_result_before_deadline`.
+- Not observed: a success callback. Both runs ended without a success, so the success path against the real
+  sandbox is still covered only by the mock and the tests. Two payments are a small sample, not a characterisation
+  of the sandbox.
+
+**Still not verified:**
+
+- Safaricom's official documentation. It could not be read while building this, so the contract above is what the
+  sandbox was seen to do, not what is promised.
+- The result-code meanings other than 1032, STK Query behaviour for a successful payment, and the sandbox's
+  retry behaviour and timing under load.
 - The mock's result descriptions and timings are illustrative, not Safaricom's.
 - Cloudflare free-plan limits are as described when this was written.
 

@@ -67,7 +67,8 @@
         "PUBLISHABLE_MAX_AMOUNT": "100",
         "RATE_LIMIT_IP_PER_MINUTE": "10",
         "RATE_LIMIT_PHONE_PER_10_MINUTES": "3",
-        "DEMO_PUBLISHABLE_KEY": "pk_sandbox_live_duka_demo_9d2b61c4",
+        // Keys live in the api_keys table (seeded by migration 0001); this value is only shown by /v1/config.
+        "DEMO_PUBLISHABLE_KEY": "pk_sandbox_duka_demo_4f9c2a7e",
       },
       "observability": {
         "enabled": true,
