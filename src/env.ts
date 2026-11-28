@@ -1,3 +1,4 @@
+import { normalisePhone } from './core/phone';
 import { SCENARIOS } from './core/validate';
 
 export interface Env {
@@ -19,6 +20,8 @@ export interface Env {
   PHONE_HASH_SECRET?: string;
   GATEWAY_SECRET_KEY?: string;
   WEBHOOK_SIGNING_SECRET?: string;
+  /** Sandbox only, optional: comma-separated phone numbers that may be sent a prompt. Unset means no restriction. */
+  APPROVED_PHONES?: string;
   DARAJA_CONSUMER_KEY?: string;
   DARAJA_CONSUMER_SECRET?: string;
   DARAJA_SHORTCODE?: string;
@@ -42,6 +45,13 @@ export interface Config {
   gatewaySecretKey: string | null;
   webhookSigningSecret: string | null;
   daraja: { consumerKey: string; consumerSecret: string; shortcode: string; passkey: string } | null;
+  /**
+   * Sandbox mode only, opt-in. The Safaricom sandbox can send a real prompt to a real phone. When the owner sets
+   * APPROVED_PHONES, a prompt is only sent to those numbers (normalised); a list with no valid number refuses
+   * everyone rather than silently allowing everyone. Null means no restriction: always null in mock mode, where
+   * nothing leaves this server.
+   */
+  approvedPhones: Set<string> | null;
   /** Names of required settings that are missing. Empty when the deployment is usable. */
   problems: string[];
 }
@@ -76,6 +86,16 @@ export function loadConfig(env: Env): Config {
     };
     publicBaseUrl = need('PUBLIC_BASE_URL').replace(/\/+$/, '') || null;
   }
+  const approvedRaw = (env.APPROVED_PHONES ?? '').trim();
+  const approvedPhones =
+    mode === 'sandbox' && approvedRaw !== ''
+      ? new Set(
+          approvedRaw
+            .split(',')
+            .map((s) => normalisePhone(s.trim()))
+            .filter((s): s is string => s !== null),
+        )
+      : null;
   return {
     mode,
     allowedOrigins: (env.ALLOWED_ORIGINS ?? '')
@@ -96,6 +116,7 @@ export function loadConfig(env: Env): Config {
     gatewaySecretKey: env.GATEWAY_SECRET_KEY || null,
     webhookSigningSecret: env.WEBHOOK_SIGNING_SECRET || null,
     daraja,
+    approvedPhones,
     problems,
   };
 }
@@ -121,6 +142,14 @@ export function publicConfig(cfg: Config) {
     scenarios: cfg.mode === 'mock' ? [...SCENARIOS] : [],
     demo_publishable_key: cfg.demoPublishableKey,
     configured: cfg.problems.length === 0,
-    moves_real_money: false,
+    // Mock mode sends nothing anywhere. Sandbox mode talks to Safaricom's sandbox, which has been seen to send a real
+    // prompt to a real phone; whether a sandbox success can debit a real wallet has not been tested, so: unknown.
+    moves_real_money: cfg.mode === 'mock' ? false : null,
+    phone_policy:
+      cfg.mode === 'mock'
+        ? 'any_number_simulated'
+        : cfg.approvedPhones
+          ? 'approved_numbers_only'
+          : 'any_number',
   };
 }

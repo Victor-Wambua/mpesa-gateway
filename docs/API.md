@@ -367,10 +367,16 @@ No auth. Mode, limits, timeouts, mock scenarios and the demo publishable key. Ne
     ],
     "demo_publishable_key": "pk_sandbox_duka_demo_4f9c2a7e",
     "configured": true,
-    "moves_real_money": false
+    "moves_real_money": false,
+    "phone_policy": "any_number_simulated"
   }
 }
 ```
+
+In sandbox mode `moves_real_money` is `null` (unknown: Safaricom's sandbox has been seen to send a real prompt to a
+real phone, and what a sandbox success does has not been tested) and `phone_policy` is `"any_number"`, or
+`"approved_numbers_only"` when the owner has set the optional `APPROVED_PHONES` secret. A payment for any other number
+is then refused with `403 phone_not_approved` before anything is sent to Safaricom. The numbers are never listed.
 
 ## Mock scenarios
 

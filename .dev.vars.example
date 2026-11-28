@@ -18,3 +18,5 @@ WEBHOOK_SIGNING_SECRET=whsec_dev_fake_change_me
 # DARAJA_CONSUMER_SECRET=fake-consumer-secret
 # DARAJA_SHORTCODE=000000
 # DARAJA_PASSKEY=fake-passkey
+# Optional, sandbox only: restrict prompts to these numbers (comma-separated). Unset means any number.
+# APPROVED_PHONES=0712000000,0722000000

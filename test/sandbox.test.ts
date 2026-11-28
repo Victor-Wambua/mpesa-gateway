@@ -130,12 +130,12 @@ describe('sandbox mode', () => {
     });
     const h = harness({ env: SANDBOX_ENV, fetch: d.f });
     await h.env.DB.prepare('DELETE FROM daraja_tokens').run();
-    await h.pay();
+    await h.pay({ phone: '0712345678' });
     h.advance(400_000); // 120 s before expiry is the refresh threshold; still valid
-    await h.pay();
+    await h.pay({ phone: '0712345678' });
     expect(d.calls.filter((c) => c.path === '/oauth/v1/generate')).toHaveLength(1);
     h.advance(100_000); // inside the refresh window
-    await h.pay();
+    await h.pay({ phone: '0712345678' });
     expect(d.calls.filter((c) => c.path === '/oauth/v1/generate')).toHaveLength(2);
   });
 
@@ -150,7 +150,7 @@ describe('sandbox mode', () => {
     });
     const h = harness({ env: SANDBOX_ENV, fetch: d.f });
     await h.env.DB.prepare('DELETE FROM daraja_tokens').run();
-    const r = await h.pay();
+    const r = await h.pay({ phone: '0712345678' });
     expect(r.status).toBe(202);
     expect(r.body.data).toMatchObject({ status: 'failed', result_desc: 'Bad Request - Invalid PhoneNumber' });
   });
@@ -165,7 +165,7 @@ describe('sandbox mode', () => {
       const d = fakeDaraja({ '/oauth/v1/generate': oauth, '/mpesa/stkpush/v1/processrequest': handler });
       const h = harness({ env: SANDBOX_ENV, fetch: d.f });
       await h.env.DB.prepare('DELETE FROM daraja_tokens').run();
-      const r = await h.pay();
+      const r = await h.pay({ phone: '0712345678' });
       expect(r.body.data).toMatchObject({ status: 'needs_review', flags: ['push_outcome_unknown'] });
     }
   });
@@ -236,5 +236,63 @@ describe('sandbox mode', () => {
     expect(dump).not.toContain('798765432');
     expect(dump).not.toContain('fake-passkey');
     expect(dump).not.toContain(btoa('000111fake-passkey').slice(0, 12));
+  });
+});
+
+describe('sandbox approved numbers (opt-in)', () => {
+  const approved = { APPROVED_PHONES: '0712345678, +254798765432' };
+  const run = async (env: Record<string, string>, phone: string) => {
+    const d = fakeDaraja({
+      '/oauth/v1/generate': oauth,
+      '/mpesa/stkpush/v1/processrequest': () =>
+        json({
+          MerchantRequestID: 'mr-1',
+          CheckoutRequestID: `ws_CO_TEST_${crypto.randomUUID()}`,
+          ResponseCode: '0',
+          ResponseDescription: 'Success. Request accepted for processing',
+        }),
+    });
+    const h = harness({ env: { ...SANDBOX_ENV, ...env }, fetch: d.f });
+    const r = await h.request('POST', '/v1/payments', {
+      body: { amount: 1, phone, reference: `sbx-${crypto.randomUUID()}` },
+      idem: crypto.randomUUID(),
+    });
+    return { r, d };
+  };
+
+  it('allows any number when the owner has not set a list', async () => {
+    const envs: Record<string, string>[] = [{}, { APPROVED_PHONES: '' }, { APPROVED_PHONES: '   ' }];
+    for (const env of envs) {
+      const { r } = await run(env, '0700000001');
+      expect(r.status).toBe(202);
+    }
+  });
+
+  it('with a list: refuses other numbers before anything is sent to Safaricom', async () => {
+    const { r, d } = await run(approved, '0700000001');
+    expect(r.status).toBe(403);
+    expect(r.body.error).toMatchObject({ code: 'phone_not_approved', field: 'phone' });
+    expect(d.calls).toHaveLength(0);
+  });
+
+  it('a list with no valid number refuses everyone instead of silently allowing everyone', async () => {
+    const { r, d } = await run({ APPROVED_PHONES: 'not-a-number, 123' }, '0712345678');
+    expect(r.status).toBe(403);
+    expect(d.calls).toHaveLength(0);
+  });
+
+  it('matches an approved number whatever format it is written in, on either side', async () => {
+    for (const phone of ['0712345678', '+254 712 345 678', '254712345678', '0798765432']) {
+      const { r } = await run(approved, phone);
+      expect(r.status, phone).toBe(202);
+    }
+  });
+
+  it('reports the policy in the public config and never lists the numbers', async () => {
+    const open = await harness({ env: SANDBOX_ENV }).request('GET', '/v1/config');
+    expect(open.body.data).toMatchObject({ phone_policy: 'any_number', moves_real_money: null });
+    const closed = await harness({ env: { ...SANDBOX_ENV, ...approved } }).request('GET', '/v1/config');
+    expect(closed.body.data).toMatchObject({ mode: 'sandbox', phone_policy: 'approved_numbers_only' });
+    expect(JSON.stringify(closed.body)).not.toContain('712345678');
   });
 });

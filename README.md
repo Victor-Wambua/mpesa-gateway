@@ -165,6 +165,7 @@ Set these (names only; never commit the values):
 | `CALLBACK_TOKEN`         | secret | Unguessable path segment for the callback route (24+ characters) |
 | `PHONE_HASH_SECRET`      | secret | Key for the stored phone-number HMAC                             |
 | `GATEWAY_SECRET_KEY`     | secret | Optional. Server-side API key for the demo merchant              |
+| `APPROVED_PHONES`        | secret | Optional, sandbox only. Comma-separated numbers allowed a prompt |
 | `WEBHOOK_SIGNING_SECRET` | secret | Optional. Signs outbound webhooks                                |
 | `ALLOWED_ORIGINS`        | var    | Comma-separated browser origins allowed by CORS                  |
 

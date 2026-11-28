@@ -72,6 +72,15 @@ export async function createPayment(
     );
   }
 
+  if (cfg.approvedPhones && !cfg.approvedPhones.has(req.phone)) {
+    throw new ApiError(
+      403,
+      'phone_not_approved',
+      'This sandbox is restricted to approved test numbers. Use the mock gateway for any other number.',
+      'phone',
+    );
+  }
+
   // Keyed hash of the canonical body: same body in any key order matches; the hash
   // cannot be used to recover the phone number.
   const requestHash = await hmacHex(cfg.phoneHashSecret, `idem:${canonicalJson(body)}`);
