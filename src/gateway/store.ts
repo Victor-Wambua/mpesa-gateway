@@ -160,7 +160,8 @@ const STATE_SUMMARY: Record<State, string> = {
  * Applies a state-machine event atomically. One D1 batch (a single transaction):
  *   1. UPDATE payments ... WHERE id = ? AND version = ?   (optimistic lock)
  *   2. append events, journal postings and webhook rows, each guarded by
- *      EXISTS(payment at the new version), so they only land if step 1 did.
+ *      EXISTS(payment at the new version with this transition's token), so they
+ *      land only if this call's step 1 did.
  * The journal's unique (payment_id, posting_kind, direction) constraint is a second
  * guarantee that a payment is never posted twice.
  */
@@ -192,15 +193,20 @@ export async function applyTransition(
     awaiting_verification: extra.awaiting_verification ?? row.awaiting_verification,
   };
 
-  const guard = 'EXISTS (SELECT 1 FROM payments WHERE id = ? AND version = ?)';
+  // Guard on a token unique to this transition, not just the version number: a concurrent
+  // writer holding the same stale row computes the same next version, and must not be able
+  // to attach its events or postings to the winner's update.
+  const transitionId = randomId('tr');
+  const guard = 'EXISTS (SELECT 1 FROM payments WHERE id = ? AND version = ? AND transition_id = ?)';
   const guarded = (sql: string, values: unknown[]) =>
-    db.prepare(`${sql} WHERE ${guard}`).bind(...values, row.id, nextVersion);
+    db.prepare(`${sql} WHERE ${guard}`).bind(...values, row.id, nextVersion, transitionId);
 
   const stmts: D1PreparedStatement[] = [
     db
       .prepare(
         `UPDATE payments SET state = ?, version = ?, flags = ?, updated_at = ?, result_code = ?, result_desc = ?,
-         mpesa_receipt = ?, checkout_request_id = ?, merchant_request_id = ?, awaiting_verification = ?
+         mpesa_receipt = ?, checkout_request_id = ?, merchant_request_id = ?, awaiting_verification = ?,
+         transition_id = ?
          WHERE id = ? AND version = ?`,
       )
       .bind(
@@ -214,6 +220,7 @@ export async function applyTransition(
         next.checkout_request_id,
         next.merchant_request_id,
         next.awaiting_verification,
+        transitionId,
         row.id,
         row.version,
       ),
@@ -267,7 +274,18 @@ export async function applyTransition(
            SELECT ?, ?, m.id, ?, m.webhook_url, ?, 'pending', 0, ?, ? FROM merchants m
            WHERE m.id = ? AND m.webhook_url IS NOT NULL AND ${guard}`,
         )
-        .bind(randomId('whd'), row.id, hook, payload, at, at, row.merchant_id, row.id, nextVersion),
+        .bind(
+          randomId('whd'),
+          row.id,
+          hook,
+          payload,
+          at,
+          at,
+          row.merchant_id,
+          row.id,
+          nextVersion,
+          transitionId,
+        ),
     );
   }
 
