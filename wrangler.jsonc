@@ -11,8 +11,7 @@
     {
       "binding": "DB",
       "database_name": "mpesa-gateway",
-      // Placeholder. Run `npx wrangler d1 create mpesa-gateway` and paste the real id here before deploying.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "85866cb8-52e4-44b8-9520-05d605a08743",
       "migrations_dir": "migrations",
     },
   ],
@@ -22,7 +21,8 @@
   // Non-secret configuration. Secrets (see .dev.vars.example) are set with `wrangler secret put`.
   "vars": {
     "DARAJA_MODE": "mock",
-    "ALLOWED_ORIGINS": "http://localhost:5173,http://localhost:8787",
+    "ALLOWED_ORIGINS": "https://victor-wambua.github.io,http://localhost:5173,http://localhost:8787",
+    "PUBLIC_BASE_URL": "https://mpesa-gateway.victorwambua004.workers.dev",
     "PAYMENT_TIMEOUT_SECONDS": "90",
     "STUCK_QUERY_AFTER_SECONDS": "60",
     "MOCK_CALLBACK_DELAY_MS": "3000",
