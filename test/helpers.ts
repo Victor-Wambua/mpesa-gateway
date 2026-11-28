@@ -8,6 +8,13 @@ export const SK = 'sk_test_gateway_secret_key';
 export const CALLBACK_TOKEN = 'test-callback-token-0123456789abcdef';
 
 let seq = 0;
+// Every harness in a test file gets its own Nairobi day, so per-day reconciliation in one
+// test never counts another test's payments. Random base per file, then sequential.
+const DAY_BASE = Math.floor(Math.random() * 10_000) * 100;
+let dayCounter = 0;
+function nextDay(): number {
+  return DAY_BASE + dayCounter++;
+}
 /** A unique, valid Kenyan number per call, so per-phone rate limits never collide across tests. */
 export function uniquePhone(): string {
   seq++;
@@ -63,7 +70,7 @@ export interface Harness {
  * reconciliation is not polluted by other tests.
  */
 export function harness(opts: { start?: number; env?: Partial<Env>; fetch?: typeof fetch } = {}): Harness {
-  let t = opts.start ?? Date.UTC(2027, 0, 1, 6) + Math.floor(Math.random() * 2000) * 86_400_000;
+  let t = opts.start ?? Date.UTC(2027, 0, 1, 6) + nextDay() * 86_400_000;
   const e = { ...(env as unknown as Env), ...(opts.env ?? {}) } as Env;
   const appOpts: AppOptions = { now: () => t, autoDeliverMock: false, fetch: opts.fetch };
   const { app, scheduled } = createApp(appOpts);

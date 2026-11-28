@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { SCENARIOS } from '../src/core/validate';
 import { nairobiDate } from '../src/core/time';
-import { SK, harness } from './helpers';
+import { SK, harness, journalFor } from './helpers';
 
 describe('append-only tables (D1 triggers)', () => {
   it('forbid UPDATE and DELETE on the journal, events and callbacks', async () => {
@@ -91,6 +91,12 @@ describe('journal property: any mix of scenarios keeps the books balanced', () =
             .reduce((a, o) => a + o.amount * 100, 0);
           expect(ledger.day.debit_cents).toBe(expectedCents);
           expect(ledger.day.credit_cents).toBe(expectedCents);
+          // And independently of the day view: this run's own postings.
+          let own = 0;
+          for (const id of ids) {
+            for (const e of await journalFor(h.env, id)) if (e.direction === 'debit') own += e.amount_cents;
+          }
+          expect(own).toBe(expectedCents);
           for (const id of ids) {
             const p = await h.get(id);
             expect(p.status).not.toBe('pending');
