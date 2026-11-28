@@ -1,0 +1,20 @@
+# Local development values for `wrangler dev`. FAKE VALUES ONLY.
+# `npm run dev` copies this file to .dev.vars (git-ignored) if .dev.vars does not exist.
+# In production set real values with `npx wrangler secret put <NAME>`; never commit them.
+
+# Required in every mode
+CALLBACK_TOKEN=dev-callback-token-change-me-0123456789
+PHONE_HASH_SECRET=dev-phone-hash-secret-change-me
+
+# Optional: server-side secret API key for the demo merchant
+GATEWAY_SECRET_KEY=sk_dev_fake_secret_key_change_me
+# Optional: signs outbound webhooks (X-Gateway-Signature)
+WEBHOOK_SIGNING_SECRET=whsec_dev_fake_change_me
+
+# Sandbox mode only (DARAJA_MODE=sandbox). Leave as-is for mock mode.
+# DARAJA_MODE=sandbox
+# PUBLIC_BASE_URL=https://your-worker.example.workers.dev
+# DARAJA_CONSUMER_KEY=fake-consumer-key
+# DARAJA_CONSUMER_SECRET=fake-consumer-secret
+# DARAJA_SHORTCODE=000000
+# DARAJA_PASSKEY=fake-passkey

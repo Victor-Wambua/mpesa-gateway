@@ -1,0 +1,37 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mpesa-gateway",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-20",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "mpesa-gateway",
+      // Placeholder. Run `npx wrangler d1 create mpesa-gateway` and paste the real id here before deploying.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "triggers": {
+    "crons": ["* * * * *"],
+  },
+  // Non-secret configuration. Secrets (see .dev.vars.example) are set with `wrangler secret put`.
+  "vars": {
+    "DARAJA_MODE": "mock",
+    "ALLOWED_ORIGINS": "http://localhost:5173,http://localhost:8787",
+    "PAYMENT_TIMEOUT_SECONDS": "90",
+    "STUCK_QUERY_AFTER_SECONDS": "60",
+    "MOCK_CALLBACK_DELAY_MS": "3000",
+    "PUBLISHABLE_MAX_AMOUNT": "1000",
+    "RATE_LIMIT_IP_PER_MINUTE": "20",
+    "RATE_LIMIT_PHONE_PER_10_MINUTES": "5",
+    "DEMO_PUBLISHABLE_KEY": "pk_sandbox_duka_demo_4f9c2a7e",
+  },
+  "observability": {
+    "enabled": true,
+  },
+}
