@@ -34,4 +34,44 @@
   "observability": {
     "enabled": true,
   },
+  // The live Safaricom sandbox instance: `npx wrangler deploy --env sandbox`. It is a separate Worker with
+  // its own D1 database so the deterministic mock demo above is never mixed with real sandbox traffic.
+  // Environments do not inherit vars, bindings or triggers, so everything is repeated here.
+  // The Worker name avoids the words "mpesa" and "safaricom" because Safaricom restricts some keywords in
+  // callback URLs it will accept (documented for the C2B API; not verified for STK Push).
+  "env": {
+    "sandbox": {
+      "name": "gateway-sbx",
+      "assets": {
+        "directory": "./public",
+        "binding": "ASSETS",
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "gateway-sbx",
+          "database_id": "af185818-09cd-4be9-867e-43f6c1a8c7e4",
+          "migrations_dir": "migrations",
+        },
+      ],
+      "triggers": {
+        "crons": ["* * * * *"],
+      },
+      "vars": {
+        "DARAJA_MODE": "sandbox",
+        "ALLOWED_ORIGINS": "https://victor-wambua.github.io,http://localhost:5173,http://localhost:8787",
+        "PUBLIC_BASE_URL": "https://gateway-sbx.victorwambua004.workers.dev",
+        "PAYMENT_TIMEOUT_SECONDS": "150",
+        "STUCK_QUERY_AFTER_SECONDS": "30",
+        "MOCK_CALLBACK_DELAY_MS": "3000",
+        "PUBLISHABLE_MAX_AMOUNT": "100",
+        "RATE_LIMIT_IP_PER_MINUTE": "10",
+        "RATE_LIMIT_PHONE_PER_10_MINUTES": "3",
+        "DEMO_PUBLISHABLE_KEY": "pk_sandbox_live_duka_demo_9d2b61c4",
+      },
+      "observability": {
+        "enabled": true,
+      },
+    },
+  },
 }
