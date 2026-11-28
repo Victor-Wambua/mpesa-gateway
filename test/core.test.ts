@@ -143,6 +143,11 @@ describe('redaction', () => {
     expect(s).toContain('{"Name":"Amount","Value":10}');
   });
 
+  it('removes the callback token from callback URLs', () => {
+    const out = redact({ CallBackURL: 'https://gw.example/v1/daraja/callback/s3cr3t-token?x=1' });
+    expect(out).toEqual({ CallBackURL: 'https://gw.example/v1/daraja/callback/[redacted]?x=1' });
+  });
+
   it('never leaks a full Kenyan mobile number in any position', () => {
     const phone = fc
       .tuple(fc.constantFrom('7', '1'), fc.integer({ min: 0, max: 99_999_999 }))
