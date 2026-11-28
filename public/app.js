@@ -172,7 +172,9 @@ async function poll() {
   if (!id) return;
   if (document.hidden) return schedule(2000);
   try {
-    const [p, events] = await Promise.all([api(`/v1/payments/${id}`), api(`/v1/payments/${id}/events`)]);
+    // Payment first (in mock mode this read brings it up to date), then its timeline.
+    const p = await api(`/v1/payments/${id}`);
+    const events = await api(`/v1/payments/${id}/events`);
     if (id !== state.currentId) return;
     render(p, events);
     const age = Date.now() - Date.parse(p.created_at);

@@ -229,7 +229,6 @@ export function createApp(opts: AppOptions = {}) {
 
   app.get('/v1/payments/:id/events', async (c) => {
     const id = c.req.param('id');
-    await tickMock(c, id);
     await getOwned(c.get('deps'), c.get('auth'), id);
     return c.json({ data: await listEvents(c.get('deps'), id) });
   });
