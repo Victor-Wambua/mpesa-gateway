@@ -236,10 +236,13 @@ KES 10, through the separate `--env sandbox` Worker):**
   8 seconds) and `1037` "No response from user" (callback after about 26 seconds, mapped to `timed_out`). An
   earlier version of these docs implied the sandbox would not prompt a phone; that was an assumption, and it
   was wrong.
-- Not observed: a success callback. No run has been completed with a PIN, so the success path against the real
-  sandbox is still covered only by the mock and the tests, and what a sandbox success does (including whether
-  it can debit a real wallet) has not been tested. Two payments are a small sample, not a characterisation
-  of the sandbox.
+- **A success, completed by the owner with a PIN (2026-11-28):** one KES 1 payment from the owner's own number. The
+  callback arrived 9 seconds after the push with `ResultCode 0`, a real receipt number and `CallbackMetadata.Item`
+  entries for `Amount`, `MpesaReceiptNumber`, `Balance` (present with no `Value`), `TransactionDate` and
+  `PhoneNumber`. The first STK Query, 6 seconds later, answered `500.001.1001` with an empty message (treated as
+  still being processed); the second, 15 seconds after that, answered `ResultCode 0`. Only then did the gateway
+  mark the payment `succeeded` and post it to the journal, which balanced. This is a single payment, a small
+  sample. This project has not checked whether a sandbox success debits a real wallet.
 
 **Checked against Safaricom's official "M-Pesa Express Simulate" page (read in the Daraja portal on 2026-11-28):**
 
@@ -257,7 +260,7 @@ KES 10, through the separate `--env sandbox` Worker):**
 
 **Still not verified:**
 
-- A success callback from the real sandbox, and STK Query behaviour for a completed payment.
+- More than one successful payment, larger amounts, and whether a sandbox success debits a real wallet.
 - The STK Query documentation page, and result-code meanings other than 0 and 1032.
 - The sandbox's retry behaviour and timing under load.
 - The mock's result descriptions and timings are illustrative, not Safaricom's.
